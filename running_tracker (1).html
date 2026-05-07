@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏃 Running Tracker Semanal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f7f6f3;
+    color: #37352f;
+    padding: 24px 16px;
+    min-height: 100vh;
+  }
+  .notion-page {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 32px 28px 40px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  .page-icon { font-size: 48px; margin-bottom: 8px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #9b9a97; margin-bottom: 28px; }
+
+  .week-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .week-nav button {
+    background: #f1f1ef; border: none; border-radius: 6px;
+    padding: 6px 14px; cursor: pointer; font-size: 14px; transition: background 0.15s;
+  }
+  .week-nav button:hover { background: #e4e3df; }
+  .week-label { font-size: 14px; font-weight: 600; flex: 1; text-align: center; }
+
+  .name-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .name-input-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .name-input-wrap label { font-size: 11px; color: #9b9a97; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .name-field { border-radius: 8px; border: 1.5px solid #e9e8e4; padding: 8px 12px; font-size: 14px; font-weight: 600; outline: none; }
+  .name-field.a { background: #f0f8fe; color: #2d7dd2; }
+  .name-field.b { background: #fdf5ee; color: #d4822a; }
+
+  .runner-headers { display: grid; grid-template-columns: 100px 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .runner-label { border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; text-align: center; }
+  .runner-a { background: #e8f4fd; color: #2d7dd2; }
+  .runner-b { background: #fdf0e8; color: #d4822a; }
+
+  .day-row { display: grid; grid-template-columns: 100px 1fr 1fr; gap: 8px; margin-bottom: 6px; align-items: center; }
+  .day-name { font-size: 13px; font-weight: 600; color: #6b6b6b; padding: 0 4px; }
+  .km-input {
+    background: #f7f6f3; border: 1.5px solid #e9e8e4; border-radius: 8px;
+    padding: 9px 12px; font-size: 15px; font-weight: 500; color: #37352f;
+    width: 100%; text-align: center; outline: none; transition: border-color 0.2s;
+  }
+  .km-input:focus { border-color: #2d7dd2; background: #fff; }
+  .km-input.b:focus { border-color: #d4822a; }
+
+  .totals-row {
+    display: grid; grid-template-columns: 100px 1fr 1fr; gap: 8px;
+    margin-top: 12px; padding-top: 12px; border-top: 2px solid #f1f1ef; align-items: center;
+  }
+  .totals-label { font-size: 13px; font-weight: 700; padding: 0 4px; }
+  .total-box { border-radius: 8px; padding: 10px 12px; text-align: center; font-size: 18px; font-weight: 700; }
+  .total-a { background: #e8f4fd; color: #2d7dd2; }
+  .total-b { background: #fdf0e8; color: #d4822a; }
+
+  .divider { height: 1px; background: #f1f1ef; margin: 20px 0; }
+
+  .progress-section { margin-top: 4px; }
+  .progress-title { font-size: 12px; font-weight: 600; color: #9b9a97; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .goal-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .goal-runner-name { font-size: 13px; font-weight: 600; width: 90px; flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 10px; background: #f1f1ef; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+  .bar-a { background: linear-gradient(90deg, #4faee8, #2d7dd2); }
+  .bar-b { background: linear-gradient(90deg, #f0a05a, #d4822a); }
+  .goal-pct { font-size: 12px; font-weight: 700; width: 38px; text-align: right; flex-shrink: 0; }
+  .goal-input-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .goal-input-row label { font-size: 12px; color: #9b9a97; }
+  .goal-input { width: 70px; background: #f7f6f3; border: 1.5px solid #e9e8e4; border-radius: 6px; padding: 5px 8px; font-size: 13px; text-align: center; outline: none; }
+</style>
+</head>
+<body>
+<div class="notion-page">
+  <div class="page-icon">🏃</div>
+  <h1>Running Tracker Semanal</h1>
+  <div class="subtitle">Registra los kilómetros diarios · Dos corredores</div>
+
+  <div class="name-row">
+    <div class="name-input-wrap">
+      <label>Corredor A</label>
+      <input class="name-field a" id="nameA" type="text" value="Persona 1" maxlength="20" />
+    </div>
+    <div class="name-input-wrap">
+      <label>Corredor B</label>
+      <input class="name-field b" id="nameB" type="text" value="Persona 2" maxlength="20" />
+    </div>
+  </div>
+
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">‹ Anterior</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button onclick="changeWeek(1)">Siguiente ›</button>
+  </div>
+
+  <div class="runner-headers">
+    <div></div>
+    <div class="runner-label runner-a" id="headerA">🔵 Persona 1</div>
+    <div class="runner-label runner-b" id="headerB">🟠 Persona 2</div>
+  </div>
+
+  <div id="days-container"></div>
+
+  <div class="totals-row">
+    <div class="totals-label">Total sem.</div>
+    <div class="total-box total-a" id="totalA">0.0 km</div>
+    <div class="total-box total-b" id="totalB">0.0 km</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="progress-section">
+    <div class="progress-title">📊 Progreso hacia la meta semanal</div>
+    <div class="goal-row">
+      <div class="goal-runner-name" id="progNameA" style="color:#2d7dd2">Persona 1</div>
+      <div class="bar-bg"><div class="bar-fill bar-a" id="barA" style="width:0%"></div></div>
+      <div class="goal-pct" id="pctA" style="color:#2d7dd2">0%</div>
+    </div>
+    <div class="goal-row">
+      <div class="goal-runner-name" id="progNameB" style="color:#d4822a">Persona 2</div>
+      <div class="bar-bg"><div class="bar-fill bar-b" id="barB" style="width:0%"></div></div>
+      <div class="goal-pct" id="pctB" style="color:#d4822a">0%</div>
+    </div>
+    <div class="goal-input-row">
+      <label>🎯 Meta semanal:</label>
+      <input class="goal-input" id="goalInput" type="number" value="30" min="1" /> km
+    </div>
+  </div>
+</div>
+
+<script>
+  const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  let weekOffset = 0;
+
+  // Load from localStorage or start fresh
+  let store = JSON.parse(localStorage.getItem('running_tracker_data') || '{}');
+  let settings = JSON.parse(localStorage.getItem('running_tracker_settings') || '{"nameA":"Persona 1","nameB":"Persona 2","goal":30}');
+
+  function saveStore() {
+    localStorage.setItem('running_tracker_data', JSON.stringify(store));
+  }
+  function saveSettings() {
+    localStorage.setItem('running_tracker_settings', JSON.stringify(settings));
+  }
+
+  function weekKey(offset) {
+    const now = new Date();
+    const d = now.getDay() || 7;
+    const mon = new Date(now);
+    mon.setDate(now.getDate() - d + 1 + offset * 7);
+    return mon.toISOString().slice(0,10);
+  }
+
+  function weekLabel(offset) {
+    const now = new Date();
+    const d = now.getDay() || 7;
+    const mon = new Date(now);
+    mon.setDate(now.getDate() - d + 1 + offset * 7);
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    const fmt = x => x.toLocaleDateString('es-CO',{day:'numeric',month:'short'});
+    const tag = offset===0?' (Esta semana)':offset===-1?' (Semana pasada)':'';
+    return `${fmt(mon)} – ${fmt(sun)}${tag}`;
+  }
+
+  function getKm(wk, day, r) { return store[wk]?.[day]?.[r] ?? ''; }
+  function setKm(wk, day, r, v) {
+    if (!store[wk]) store[wk]={};
+    if (!store[wk][day]) store[wk][day]={};
+    store[wk][day][r]=v;
+  }
+
+  function renderDays() {
+    const wk = weekKey(weekOffset);
+    document.getElementById('days-container').innerHTML = '';
+    DAYS.forEach(day => {
+      const row = document.createElement('div');
+      row.className = 'day-row';
+      row.innerHTML = `
+        <div class="day-name">${day}</div>
+        <input class="km-input" type="number" min="0" max="200" step="0.1"
+          placeholder="km" value="${getKm(wk,day,'a')}"
+          oninput="handleInput('${day}','a',this.value)" />
+        <input class="km-input b" type="number" min="0" max="200" step="0.1"
+          placeholder="km" value="${getKm(wk,day,'b')}"
+          oninput="handleInput('${day}','b',this.value)" />`;
+      document.getElementById('days-container').appendChild(row);
+    });
+    updateTotals();
+  }
+
+  function handleInput(day, r, v) {
+    setKm(weekKey(weekOffset), day, r, v);
+    saveStore();
+    updateTotals();
+  }
+
+  function updateTotals() {
+    const wk = weekKey(weekOffset);
+    let a=0, b=0;
+    DAYS.forEach(d => {
+      a += parseFloat(getKm(wk,d,'a')||0);
+      b += parseFloat(getKm(wk,d,'b')||0);
+    });
+    document.getElementById('totalA').textContent = a.toFixed(1)+' km';
+    document.getElementById('totalB').textContent = b.toFixed(1)+' km';
+    const goal = parseFloat(document.getElementById('goalInput').value)||30;
+    const pA = Math.min(100,Math.round(a/goal*100));
+    const pB = Math.min(100,Math.round(b/goal*100));
+    document.getElementById('barA').style.width=pA+'%';
+    document.getElementById('barB').style.width=pB+'%';
+    document.getElementById('pctA').textContent=pA+'%';
+    document.getElementById('pctB').textContent=pB+'%';
+  }
+
+  function changeWeek(dir) {
+    weekOffset += dir;
+    document.getElementById('weekLabel').textContent = weekLabel(weekOffset);
+    renderDays();
+  }
+
+  function updateHeaders() {
+    const a = document.getElementById('nameA').value||'Persona 1';
+    const b = document.getElementById('nameB').value||'Persona 2';
+    document.getElementById('headerA').textContent='🔵 '+a;
+    document.getElementById('headerB').textContent='🟠 '+b;
+    document.getElementById('progNameA').textContent=a;
+    document.getElementById('progNameB').textContent=b;
+    settings.nameA = a; settings.nameB = b;
+    saveSettings();
+  }
+
+  document.getElementById('nameA').addEventListener('input',updateHeaders);
+  document.getElementById('nameB').addEventListener('input',updateHeaders);
+  document.getElementById('goalInput').addEventListener('input',() => {
+    settings.goal = document.getElementById('goalInput').value;
+    saveSettings();
+    updateTotals();
+  });
+
+  // Restore saved settings
+  document.getElementById('nameA').value = settings.nameA;
+  document.getElementById('nameB').value = settings.nameB;
+  document.getElementById('goalInput').value = settings.goal;
+  updateHeaders();
+
+  document.getElementById('weekLabel').textContent = weekLabel(0);
+  renderDays();
+</script>
+</body>
+</html>
